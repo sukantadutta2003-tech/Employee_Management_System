@@ -1,28 +1,39 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import { Employee, Review, ReviewInput } from '@/types/crystal';
-import { SEED_EMPLOYEES, SEED_REVIEWS } from '@/lib/seed-data';
+import { SEED_EMPLOYEES } from '@/lib/seed-data';
 
-const LOCAL_REVIEWS_KEY = 'crystal_people_local_reviews_v1';
+const LOCAL_REVIEWS_KEY = 'crystal_people_local_reviews_v2';
 
 let cachedClient: SupabaseClient | null = null;
 
+function normalizeSupabaseUrl(raw?: string): string | null {
+  const trimmed = raw?.trim();
+  if (
+    !trimmed ||
+    !trimmed.startsWith('http') ||
+    trimmed.includes('your-project-id')
+  ) {
+    return null;
+  }
+  try {
+    return new URL(trimmed).origin;
+  } catch {
+    return null;
+  }
+}
+
 export function isSupabaseConfigured(): boolean {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim();
+  const url = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim();
-  return Boolean(
-    url &&
-      key &&
-      url.startsWith('http') &&
-      !url.includes('your-project-id') &&
-      !key.includes('your-supabase-anon-key')
-  );
+  return Boolean(url && key && !key.includes('your-supabase-anon-key'));
 }
 
 export function getSupabaseClient(): SupabaseClient | null {
   if (!isSupabaseConfigured()) return null;
+  const url = normalizeSupabaseUrl(process.env.NEXT_PUBLIC_SUPABASE_URL)!;
   if (!cachedClient) {
     cachedClient = createClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!.trim(),
+      url,
       process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!.trim()
     );
   }
@@ -30,17 +41,14 @@ export function getSupabaseClient(): SupabaseClient | null {
 }
 
 function readLocalPreviewReviews(): Review[] {
-  if (typeof window === 'undefined') return [...SEED_REVIEWS];
+  if (typeof window === 'undefined') return [];
   try {
     const raw = window.localStorage.getItem(LOCAL_REVIEWS_KEY);
-    if (!raw) {
-      window.localStorage.setItem(LOCAL_REVIEWS_KEY, JSON.stringify(SEED_REVIEWS));
-      return [...SEED_REVIEWS];
-    }
+    if (!raw) return [];
     const parsed = JSON.parse(raw) as Review[];
-    return Array.isArray(parsed) ? parsed : [...SEED_REVIEWS];
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
-    return [...SEED_REVIEWS];
+    return [];
   }
 }
 
@@ -99,9 +107,10 @@ export async function fetchReviews(employeeId?: string): Promise<{
       ? local.filter((r) => r.employee_id === employeeId)
       : local;
     return {
-      reviews: filtered.sort((a, b) =>
-        b.review_month.localeCompare(a.review_month) ||
-        b.created_at.localeCompare(a.created_at)
+      reviews: filtered.sort(
+        (a, b) =>
+          b.review_month.localeCompare(a.review_month) ||
+          b.created_at.localeCompare(a.created_at)
       ),
       source: 'local',
     };
@@ -133,7 +142,9 @@ export async function fetchReviews(employeeId?: string): Promise<{
 
   const normalized = (data ?? []).map((row) => ({
     ...row,
-    overall_score: Number(row.overall_score ?? (row.output_quality + row.attendance + row.teamwork) / 3),
+    overall_score: Number(
+      row.overall_score ?? (row.output_quality + row.attendance + row.teamwork) / 3
+    ),
   })) as Review[];
 
   return { reviews: normalized, source: 'supabase' };

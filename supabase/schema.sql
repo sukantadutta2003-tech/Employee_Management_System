@@ -72,7 +72,7 @@ create policy "prototype_reviews_all"
   using (true)
   with check (true);
 
--- 3. Seed 20 Crystal Group employees
+-- 3. Seed 20 Crystal Group employees (reviews table starts empty; manager submits reviews directly in the app)
 insert into public.employees (id, name, role_title, department, email, avatar_initials)
 values
   ('emp-01', 'Aarav Sharma', 'Cold Storage Supervisor', 'Cold Storage', 'aarav.sharma@crystalgroup.in', 'AS'),
@@ -101,54 +101,3 @@ on conflict (id) do update set
   department = excluded.department,
   email = excluded.email,
   avatar_initials = excluded.avatar_initials;
-
--- 4. Seed realistic monthly check-in history (Oct 2026, Nov 2026, and partial Dec 2026)
-insert into public.reviews (
-  employee_id, employee_name, manager_name, review_month,
-  output_quality, attendance, teamwork, comment, created_at
-)
-values
-  -- October 2026
-  ('emp-01', 'Aarav Sharma', 'Vikram Mehta', '2026-10', 4, 5, 4, 'Maintained zero temperature excursions in Zone B throughout October. Clear shift handovers to the night crew.', '2026-10-30T10:15:00Z'),
-  ('emp-02', 'Priya Nair', 'Vikram Mehta', '2026-10', 5, 5, 5, 'Completed all 42 pharma cold-chain audits ahead of schedule and mentored two junior inspectors on calibration logs.', '2026-10-30T10:30:00Z'),
-  ('emp-03', 'Rohan Kulkarni', 'Vikram Mehta', '2026-10', 4, 3, 4, 'Strong route optimization on Pune-Mumbai corridor, though arrived late to two Monday 7 AM dispatch huddles.', '2026-10-30T10:45:00Z'),
-  ('emp-04', 'Sneha Verma', 'Vikram Mehta', '2026-10', 4, 4, 4, 'Cycle count accuracy reached 99.4%. Could speak up earlier when pallet staging runs behind schedule.', '2026-10-30T11:00:00Z'),
-  ('emp-05', 'Karan Patel', 'Vikram Mehta', '2026-10', 5, 4, 4, 'Diagnosed Chiller-3 pressure drift before it triggered a fault alarm. Solid coordination with QA.', '2026-10-30T11:15:00Z'),
-  ('emp-06', 'Ananya Iyer', 'Vikram Mehta', '2026-10', 4, 5, 5, 'Zero missed dispatch windows and calm handling of festival-week surge bookings across partner carriers.', '2026-10-30T11:30:00Z'),
-  ('emp-07', 'Devraj Singh', 'Vikram Mehta', '2026-10', 3, 3, 4, 'Dock turnaround slowed on high-volume nights; two late clock-ins impacted 10 PM shift briefings.', '2026-10-30T11:45:00Z'),
-  ('emp-08', 'Meera Krishnan', 'Vikram Mehta', '2026-10', 5, 5, 4, 'Detailed CAPA documentation passed external client audit with zero non-conformities.', '2026-10-30T12:00:00Z'),
-  ('emp-09', 'Arjun Malhotra', 'Vikram Mehta', '2026-10', 4, 4, 3, 'Technically thorough on compressor servicing, but maintenance tickets need clearer updates for ops leads.', '2026-10-30T12:15:00Z'),
-  ('emp-10', 'Nisha Gupta', 'Vikram Mehta', '2026-10', 4, 5, 4, 'Reliable daily excursion reports and proactive escalation of lane-3 packaging delays.', '2026-10-30T12:30:00Z'),
-  ('emp-11', 'Siddharth Rao', 'Vikram Mehta', '2026-10', 4, 4, 5, 'Covered two unplanned driver absences smoothly and kept last-mile on-time rate above 96%.', '2026-10-30T12:45:00Z'),
-  ('emp-12', 'Kavita Joshi', 'Vikram Mehta', '2026-10', 4, 4, 4, 'Monthly invoicing closed cleanly by the 28th with fewer credit-note revisions.', '2026-10-30T13:00:00Z'),
-
-  -- November 2026
-  ('emp-01', 'Aarav Sharma', 'Vikram Mehta', '2026-11', 5, 5, 5, 'Rolled out the new blast-freezer checklist across all three bays and trained new operators with patience.', '2026-11-29T10:15:00Z'),
-  ('emp-02', 'Priya Nair', 'Vikram Mehta', '2026-11', 5, 4, 5, 'Led the mock recall drill in 38 minutes—our fastest benchmark this year. One approved personal leave day.', '2026-11-29T10:30:00Z'),
-  ('emp-03', 'Rohan Kulkarni', 'Vikram Mehta', '2026-11', 4, 4, 4, 'Punctuality improved noticeably this month—only one minor delay and strong pre-trip reefer checks.', '2026-11-29T10:45:00Z'),
-  ('emp-04', 'Sneha Verma', 'Vikram Mehta', '2026-11', 5, 5, 4, 'Eliminated SKU misplacements in Rack D and flagged slow-moving dairy stock before expiry risk.', '2026-11-29T11:00:00Z'),
-  ('emp-05', 'Karan Patel', 'Vikram Mehta', '2026-11', 4, 4, 5, 'Helped facility team complete condenser cleaning over a weekend maintenance window without downtime.', '2026-11-29T11:15:00Z'),
-  ('emp-06', 'Ananya Iyer', 'Vikram Mehta', '2026-11', 5, 5, 5, 'Cut empty-return miles by 11% through better backhaul pairing and transparent carrier communication.', '2026-11-29T11:30:00Z'),
-  ('emp-07', 'Devraj Singh', 'Vikram Mehta', '2026-11', 3, 2, 3, 'Three unscheduled absences in November forced last-minute supervisor coverage. Need a stable shift routine.', '2026-11-29T11:45:00Z'),
-  ('emp-08', 'Meera Krishnan', 'Vikram Mehta', '2026-11', 5, 5, 5, 'Partnered closely with dispatch to verify thermal seal logs before every long-haul departure.', '2026-11-29T12:00:00Z'),
-  ('emp-09', 'Arjun Malhotra', 'Vikram Mehta', '2026-11', 4, 4, 4, 'Ticket handoffs improved this month; clear root-cause notes on Dock 2 air-curtain repair.', '2026-11-29T12:15:00Z'),
-  ('emp-10', 'Nisha Gupta', 'Vikram Mehta', '2026-11', 5, 5, 4, 'Automated weekly vaccine-lane summary sheet, saving QA 3 hours every Friday.', '2026-11-29T12:30:00Z'),
-  ('emp-11', 'Siddharth Rao', 'Vikram Mehta', '2026-11', 4, 3, 4, 'Delivery SLA stayed high, though two morning check-in calls started late during peak traffic.', '2026-11-29T12:45:00Z'),
-  ('emp-12', 'Kavita Joshi', 'Vikram Mehta', '2026-11', 4, 5, 4, 'Zero billing disputes on key frozen-food accounts and prompt support to client SLA queries.', '2026-11-29T13:00:00Z'),
-
-  -- December 2026 (14 of 20 completed so manager has 6 pending check-ins to demo live!)
-  ('emp-01', 'Aarav Sharma', 'Vikram Mehta', '2026-12', 5, 5, 5, 'Consistent benchmark performance in Cold Storage. Zero thermal alarms during high-humidity December week.', '2026-12-16T09:20:00Z'),
-  ('emp-02', 'Priya Nair', 'Vikram Mehta', '2026-12', 5, 5, 5, 'Outstanding leadership during Q4 client quality review; every corrective log verified and signed off.', '2026-12-16T09:40:00Z'),
-  ('emp-03', 'Rohan Kulkarni', 'Vikram Mehta', '2026-12', 4, 5, 4, 'Zero missed 7 AM huddles in December. Great turnaround from October punctuality coaching.', '2026-12-16T10:00:00Z'),
-  ('emp-04', 'Sneha Verma', 'Vikram Mehta', '2026-12', 4, 5, 5, 'Fast cross-dock verification and supportive collaboration with night-shift receivers.', '2026-12-16T10:25:00Z'),
-  ('emp-05', 'Karan Patel', 'Vikram Mehta', '2026-12', 5, 4, 4, 'Resolved glycol loop valve issue within 45 minutes of alert. Strong diagnostic precision.', '2026-12-16T11:10:00Z'),
-  ('emp-06', 'Ananya Iyer', 'Vikram Mehta', '2026-12', 5, 5, 5, 'Handled winter fog rerouting smoothly with zero spoiled-load claims across 90+ dispatches.', '2026-12-16T11:30:00Z'),
-  ('emp-07', 'Devraj Singh', 'Vikram Mehta', '2026-12', 4, 3, 4, 'Dock speed improved to 34 min avg turnaround; attendance is stabilizing (one late arrival due to transit).', '2026-12-17T08:50:00Z'),
-  ('emp-08', 'Meera Krishnan', 'Vikram Mehta', '2026-12', 5, 5, 5, 'Prepared full 2026 compliance binder early and coached bay leads on swab-test protocols.', '2026-12-17T09:15:00Z'),
-  ('emp-09', 'Arjun Malhotra', 'Vikram Mehta', '2026-12', 4, 4, 4, 'Steady preventive maintenance execution; keep partnering with Aarav on Zone C defrost timing.', '2026-12-17T09:45:00Z'),
-  ('emp-10', 'Nisha Gupta', 'Vikram Mehta', '2026-12', 5, 5, 5, 'Zero excursion misses on priority biologics shipments and proactive alert tuning with IoT team.', '2026-12-17T10:10:00Z'),
-  ('emp-11', 'Siddharth Rao', 'Vikram Mehta', '2026-12', 4, 4, 5, 'Strong team morale among drivers and improved morning huddle punctuality in December.', '2026-12-17T11:00:00Z'),
-  ('emp-12', 'Kavita Joshi', 'Vikram Mehta', '2026-12', 4, 5, 4, 'Accurate year-end reconciliation and fast turnaround on cold-storage detention invoices.', '2026-12-17T11:30:00Z'),
-  ('emp-13', 'Vivek Deshmukh', 'Vikram Mehta', '2026-12', 4, 4, 5, 'Zero pallet damage incidents this month and always quick to assist teammates during peak dock arrivals.', '2026-12-17T14:05:00Z'),
-  ('emp-14', 'Pooja Menon', 'Vikram Mehta', '2026-12', 5, 4, 5, 'Proactively sent delay advisories during fog disruptions; client CSAT stayed above 98%.', '2026-12-17T15:20:00Z')
-on conflict (employee_id, review_month) do nothing;

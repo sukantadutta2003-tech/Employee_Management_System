@@ -166,7 +166,7 @@ export function LoginView({
                 Quick Sign In as an Employee
               </h3>
               <p className="mt-1 text-xs text-slate-500">
-                Pick a featured profile (including Devraj Singh to see multi-month turnaround coaching) or choose any of the 20 employees.
+                Pick a featured team member or choose any of the 20 employees to view their check-in timeline.
               </p>
 
               <div className="mt-4 grid grid-cols-1 gap-2.5 sm:grid-cols-2">

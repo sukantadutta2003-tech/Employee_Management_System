@@ -103,7 +103,7 @@ export function ManagerDashboard({
 }: ManagerDashboardProps) {
   const [selectedMonth, setSelectedMonth] = useState<string>('2026-12');
   const [selectedEmpId, setSelectedEmpId] = useState<string>(
-    employees[14]?.id ?? employees[0]?.id ?? 'emp-15'
+    employees[0]?.id ?? 'emp-01'
   );
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'pending' | 'reviewed'>('all');
@@ -446,7 +446,9 @@ export function ManagerDashboard({
               AI Team Pulse Brief · {formatMonthLabel(selectedMonth)}
             </div>
             <p className="mt-0.5 text-xs text-slate-600">
-              Synthesizes all {kpis.count} submitted reviews for this month into team strengths, risks, and priority 1:1 follow-ups.
+              {kpis.count > 0
+                ? `Synthesizes all ${kpis.count} submitted reviews for this month into team strengths, risks, and priority 1:1 follow-ups.`
+                : 'Submit at least one review for this month to generate an AI Team Pulse Brief.'}
             </p>
           </div>
           <button

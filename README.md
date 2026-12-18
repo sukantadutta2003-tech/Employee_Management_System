@@ -34,7 +34,7 @@ Internal monthly performance check-in tool built for **Crystal Group (Cold Chain
 1. Go to [supabase.com](https://supabase.com) and sign in (GitHub login is fastest) → click **New Project**.
 2. Once the project is ready, open **SQL Editor** in the left sidebar → click **New Query**.
 3. Open [`supabase/schema.sql`](./supabase/schema.sql), copy the entire file, paste it into the SQL Editor, and click **Run**.
-   - This creates the `employees` and `reviews` tables and seeds all 20 employees plus Oct–Dec 2026 sample check-ins.
+   - This creates the `employees` and `reviews` tables and seeds all 20 employees (`reviews` starts empty so the manager submits check-ins live).
 4. Go to **Project Settings → API** (or **Data API**) and copy:
    - **Project URL** (`https://xxxx.supabase.co`)
    - **anon public key** (`eyJ...`)
