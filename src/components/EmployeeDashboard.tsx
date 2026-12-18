@@ -28,7 +28,6 @@ interface EmployeeDashboardProps {
   user: SessionUser;
   reviews: Review[];
   loading: boolean;
-  onOpenSetup: () => void;
 }
 
 const DIMENSIONS: Array<{
@@ -44,7 +43,6 @@ export function EmployeeDashboard({
   user,
   reviews,
   loading,
-  onOpenSetup,
 }: EmployeeDashboardProps) {
   const [growthDigest, setGrowthDigest] =
     useState<AiEmployeeGrowthResult | null>(null);
@@ -318,18 +316,9 @@ export function EmployeeDashboard({
         </div>
 
         {aiError && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
-              <span>{aiError}</span>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenSetup}
-              className="font-semibold text-amber-900 underline"
-            >
-              Open Setup Guide
-            </button>
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+            <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+            <span>{aiError}</span>
           </div>
         )}
 

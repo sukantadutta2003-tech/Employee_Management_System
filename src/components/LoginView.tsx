@@ -8,7 +8,6 @@ import {
   ArrowRight,
   Database,
   Sparkles,
-  Settings2,
 } from 'lucide-react';
 import { Employee, SessionUser } from '@/types/crystal';
 import { HARDCODED_MANAGER, employeeToSessionUser } from '@/lib/seed-data';
@@ -18,7 +17,6 @@ interface LoginViewProps {
   supabaseConnected: boolean;
   aiProvider: 'gemini' | 'groq' | null;
   onLogin: (user: SessionUser) => void;
-  onOpenSetup: () => void;
 }
 
 const FEATURED_EMPLOYEE_IDS = ['emp-01', 'emp-07', 'emp-02', 'emp-03'];
@@ -28,7 +26,6 @@ export function LoginView({
   supabaseConnected,
   aiProvider,
   onLogin,
-  onOpenSetup,
 }: LoginViewProps) {
   const [selectedEmpId, setSelectedEmpId] = useState<string>(
     employees[0]?.id ?? 'emp-01'
@@ -91,14 +88,6 @@ export function LoginView({
                 ? `AI: ${aiProvider === 'gemini' ? 'Gemini' : 'Groq'}`
                 : 'AI Key Needed'}
             </span>
-            <button
-              type="button"
-              onClick={onOpenSetup}
-              className="inline-flex items-center gap-1.5 rounded-full border border-slate-300 bg-white px-3 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-            >
-              <Settings2 className="h-3.5 w-3.5" />
-              Setup Guide
-            </button>
           </div>
         </header>
 

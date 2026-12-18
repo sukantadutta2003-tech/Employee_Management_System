@@ -35,7 +35,6 @@ interface ManagerDashboardProps {
   reviews: Review[];
   loading: boolean;
   onSaveReview: (input: ReviewInput) => Promise<void>;
-  onOpenSetup: () => void;
 }
 
 const SCORE_LABELS: Record<number, string> = {
@@ -99,7 +98,6 @@ export function ManagerDashboard({
   reviews,
   loading,
   onSaveReview,
-  onOpenSetup,
 }: ManagerDashboardProps) {
   const [selectedMonth, setSelectedMonth] = useState<string>('2026-12');
   const [selectedEmpId, setSelectedEmpId] = useState<string>(
@@ -472,18 +470,9 @@ export function ManagerDashboard({
         </div>
 
         {briefError && (
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
-            <div className="flex items-center gap-2">
-              <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
-              <span>{briefError}</span>
-            </div>
-            <button
-              type="button"
-              onClick={onOpenSetup}
-              className="font-semibold underline"
-            >
-              Open Setup Guide
-            </button>
+          <div className="mt-4 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900">
+            <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+            <span>{briefError}</span>
           </div>
         )}
 
@@ -760,15 +749,8 @@ export function ManagerDashboard({
 
               {/* AI Coach Output */}
               {coachError && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+                <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
                   <span>{coachError}</span>
-                  <button
-                    type="button"
-                    onClick={onOpenSetup}
-                    className="font-semibold underline"
-                  >
-                    Setup Guide
-                  </button>
                 </div>
               )}
 

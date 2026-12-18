@@ -6,7 +6,6 @@ import {
   Database,
   Sparkles,
   LogOut,
-  Settings2,
   AlertCircle,
 } from 'lucide-react';
 import { Employee, Review, ReviewInput, SessionUser } from '@/types/crystal';
@@ -19,7 +18,6 @@ import {
 import { LoginView } from '@/components/LoginView';
 import { ManagerDashboard } from '@/components/ManagerDashboard';
 import { EmployeeDashboard } from '@/components/EmployeeDashboard';
-import { SetupModal } from '@/components/SetupModal';
 
 const SESSION_KEY = 'crystal_people_session_v1';
 
@@ -34,7 +32,6 @@ export default function HomePage() {
 
   const [supabaseConnected, setSupabaseConnected] = useState(false);
   const [aiProvider, setAiProvider] = useState<'gemini' | 'groq' | null>(null);
-  const [setupOpen, setSetupOpen] = useState(false);
 
   // Restore session & inspect server config
   useEffect(() => {
@@ -128,7 +125,6 @@ export default function HomePage() {
           supabaseConnected={supabaseConnected}
           aiProvider={aiProvider}
           onLogin={handleLogin}
-          onOpenSetup={() => setSetupOpen(true)}
         />
       ) : (
         <div className="min-h-screen bg-slate-50">
@@ -181,15 +177,6 @@ export default function HomePage() {
 
                 <button
                   type="button"
-                  onClick={() => setSetupOpen(true)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
-                >
-                  <Settings2 className="h-3.5 w-3.5" />
-                  Setup
-                </button>
-
-                <button
-                  type="button"
                   onClick={handleLogout}
                   className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800"
                 >
@@ -202,20 +189,11 @@ export default function HomePage() {
 
           <main className="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
             {!supabaseConnected && (
-              <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-900">
-                <div className="flex items-center gap-2">
-                  <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
-                  <span>
-                    <strong>Local Preview Mode:</strong> Reviews are temporarily saved in browser storage until you add your Supabase URL & anon key to <code className="font-mono">.env.local</code>.
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => setSetupOpen(true)}
-                  className="font-semibold underline"
-                >
-                  Connect Supabase (3 min)
-                </button>
+              <div className="mb-5 flex items-center gap-2 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-3 text-xs text-amber-900">
+                <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
+                <span>
+                  <strong>Local Preview Mode:</strong> Reviews are temporarily saved in browser storage until Supabase environment variables are configured.
+                </span>
               </div>
             )}
 
@@ -232,26 +210,17 @@ export default function HomePage() {
                 reviews={reviews}
                 loading={loadingData}
                 onSaveReview={handleSaveReview}
-                onOpenSetup={() => setSetupOpen(true)}
               />
             ) : (
               <EmployeeDashboard
                 user={user}
                 reviews={reviews}
                 loading={loadingData}
-                onOpenSetup={() => setSetupOpen(true)}
               />
             )}
           </main>
         </div>
       )}
-
-      <SetupModal
-        open={setupOpen}
-        onClose={() => setSetupOpen(false)}
-        supabaseConnected={supabaseConnected}
-        aiProvider={aiProvider}
-      />
     </>
   );
 }

@@ -1,8 +1,15 @@
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
-import { Employee, Review, ReviewInput } from '@/types/crystal';
-import { SEED_EMPLOYEES } from '@/lib/seed-data';
+import {
+  AttendanceInput,
+  AttendanceLog,
+  Employee,
+  Review,
+  ReviewInput,
+} from '@/types/crystal';
+import { SEED_EMPLOYEES, SEED_REVIEWS } from '@/lib/seed-data';
 
-const LOCAL_REVIEWS_KEY = 'crystal_people_local_reviews_v2';
+const LOCAL_REVIEWS_KEY = 'crystal_people_local_reviews_v3';
+const LOCAL_ATTENDANCE_KEY = 'crystal_people_local_attendance_v1';
 
 let cachedClient: SupabaseClient | null = null;
 
@@ -41,14 +48,17 @@ export function getSupabaseClient(): SupabaseClient | null {
 }
 
 function readLocalPreviewReviews(): Review[] {
-  if (typeof window === 'undefined') return [];
+  if (typeof window === 'undefined') return [...SEED_REVIEWS];
   try {
     const raw = window.localStorage.getItem(LOCAL_REVIEWS_KEY);
-    if (!raw) return [];
+    if (!raw) {
+      window.localStorage.setItem(LOCAL_REVIEWS_KEY, JSON.stringify(SEED_REVIEWS));
+      return [...SEED_REVIEWS];
+    }
     const parsed = JSON.parse(raw) as Review[];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed : [...SEED_REVIEWS];
   } catch {
-    return [];
+    return [...SEED_REVIEWS];
   }
 }
 
@@ -220,4 +230,190 @@ export async function upsertReview(input: ReviewInput): Promise<{
     } as Review,
     source: 'supabase',
   };
+}
+
+function readLocalAttendanceLogs(): AttendanceLog[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(LOCAL_ATTENDANCE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw) as AttendanceLog[];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+function writeLocalAttendanceLogs(logs: AttendanceLog[]): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(LOCAL_ATTENDANCE_KEY, JSON.stringify(logs));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+export async function fetchAttendanceLogs(employeeId?: string): Promise<{
+  logs: AttendanceLog[];
+  source: 'supabase' | 'local';
+  tableMissing?: boolean;
+}> {
+  const supabase = getSupabaseClient();
+  if (!supabase) {
+    const local = readLocalAttendanceLogs();
+    const filtered = employeeId
+      ? local.filter((l) => l.employee_id === employeeId)
+      : local;
+    return {
+      logs: filtered.sort((a, b) =>
+        b.attendance_date.localeCompare(a.attendance_date)
+      ),
+      source: 'local',
+    };
+  }
+
+  let query = supabase
+    .from('attendance_logs')
+    .select('*')
+    .order('attendance_date', { ascending: false });
+
+  if (employeeId) {
+    query = query.eq('employee_id', employeeId);
+  }
+
+  const { data, error } = await query;
+
+  if (error) {
+    const local = readLocalAttendanceLogs();
+    const filtered = employeeId
+      ? local.filter((l) => l.employee_id === employeeId)
+      : local;
+    return {
+      logs: filtered.sort((a, b) =>
+        b.attendance_date.localeCompare(a.attendance_date)
+      ),
+      source: 'local',
+      tableMissing: true,
+    };
+  }
+
+  return {
+    logs: (data ?? []) as AttendanceLog[],
+    source: 'supabase',
+  };
+}
+
+export async function upsertAttendanceLog(input: AttendanceInput): Promise<{
+  log: AttendanceLog;
+  source: 'supabase' | 'local';
+  tableMissing?: boolean;
+}> {
+  const supabase = getSupabaseClient();
+  const upsertLocal = (tableMissing = false): {
+    log: AttendanceLog;
+    source: 'local';
+    tableMissing?: boolean;
+  } => {
+    const current = readLocalAttendanceLogs();
+    const now = new Date().toISOString();
+    const idx = current.findIndex(
+      (l) =>
+        l.employee_id === input.employee_id &&
+        l.attendance_date === input.attendance_date
+    );
+    const saved: AttendanceLog =
+      idx >= 0
+        ? { ...current[idx], ...input, updated_at: now }
+        : {
+            id: `att-${input.employee_id}-${input.attendance_date}`,
+            ...input,
+            created_at: now,
+            updated_at: now,
+          };
+    const next =
+      idx >= 0 ? current.map((l, i) => (i === idx ? saved : l)) : [saved, ...current];
+    writeLocalAttendanceLogs(next);
+    return { log: saved, source: 'local', tableMissing };
+  };
+
+  if (!supabase) return upsertLocal(false);
+
+  const { data, error } = await supabase
+    .from('attendance_logs')
+    .upsert(
+      {
+        employee_id: input.employee_id,
+        employee_name: input.employee_name,
+        attendance_date: input.attendance_date,
+        status: input.status,
+        marked_by: input.marked_by,
+        note: input.note ?? null,
+      },
+      { onConflict: 'employee_id,attendance_date' }
+    )
+    .select()
+    .single();
+
+  if (error || !data) {
+    return upsertLocal(true);
+  }
+
+  return { log: data as AttendanceLog, source: 'supabase' };
+}
+
+export async function bulkMarkAttendance(inputs: AttendanceInput[]): Promise<{
+  logs: AttendanceLog[];
+  source: 'supabase' | 'local';
+  tableMissing?: boolean;
+}> {
+  if (inputs.length === 0) return { logs: [], source: 'supabase' };
+  const supabase = getSupabaseClient();
+
+  const bulkLocal = (tableMissing = false) => {
+    const current = readLocalAttendanceLogs();
+    const now = new Date().toISOString();
+    const map = new Map(
+      current.map((l) => [`${l.employee_id}__${l.attendance_date}`, l])
+    );
+    const savedList: AttendanceLog[] = [];
+    for (const input of inputs) {
+      const key = `${input.employee_id}__${input.attendance_date}`;
+      const prev = map.get(key);
+      const saved: AttendanceLog = prev
+        ? { ...prev, ...input, updated_at: now }
+        : {
+            id: `att-${input.employee_id}-${input.attendance_date}`,
+            ...input,
+            created_at: now,
+            updated_at: now,
+          };
+      map.set(key, saved);
+      savedList.push(saved);
+    }
+    writeLocalAttendanceLogs(Array.from(map.values()));
+    return { logs: savedList, source: 'local' as const, tableMissing };
+  };
+
+  if (!supabase) return bulkLocal(false);
+
+  const { data, error } = await supabase
+    .from('attendance_logs')
+    .upsert(
+      inputs.map((input) => ({
+        employee_id: input.employee_id,
+        employee_name: input.employee_name,
+        attendance_date: input.attendance_date,
+        status: input.status,
+        marked_by: input.marked_by,
+        note: input.note ?? null,
+      })),
+      { onConflict: 'employee_id,attendance_date' }
+    )
+    .select();
+
+  if (error || !data) {
+    return bulkLocal(true);
+  }
+
+  return { logs: data as AttendanceLog[], source: 'supabase' };
 }

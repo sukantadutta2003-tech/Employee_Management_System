@@ -4,6 +4,7 @@ import {
   AiCoachResult,
   AiEmployeeGrowthResult,
   AiTeamBriefResult,
+  MonthlyAttendanceSummary,
   Review,
 } from '@/types/crystal';
 
@@ -15,6 +16,7 @@ type AiRequestBody =
       reviewMonth: string;
       scores: { output_quality: number; attendance: number; teamwork: number };
       draftComment: string;
+      attendanceSummary?: MonthlyAttendanceSummary;
       recentHistory?: Array<{
         review_month: string;
         output_quality: number;
@@ -69,6 +71,10 @@ Return valid JSON with exact keys:
         roleTitle: body.roleTitle,
         reviewMonth: body.reviewMonth,
         scores: body.scores,
+        dailyAttendanceSummary:
+          body.attendanceSummary && body.attendanceSummary.totalMarked > 0
+            ? body.attendanceSummary
+            : undefined,
         draftComment: body.draftComment || '(Manager left comment blank — draft constructive feedback aligned strictly to the scores and role context.)',
         recentHistory: body.recentHistory ?? [],
       });

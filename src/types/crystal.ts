@@ -1,5 +1,7 @@
 export type UserRole = 'manager' | 'employee';
 
+export type AttendanceStatus = 'present' | 'late' | 'absent';
+
 export interface Employee {
   id: string;
   name: string;
@@ -34,6 +36,37 @@ export interface ReviewInput {
   attendance: number;
   teamwork: number;
   comment: string;
+}
+
+export interface AttendanceLog {
+  id: string;
+  employee_id: string;
+  employee_name: string;
+  attendance_date: string; // YYYY-MM-DD
+  status: AttendanceStatus;
+  marked_by: string;
+  note?: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface AttendanceInput {
+  employee_id: string;
+  employee_name: string;
+  attendance_date: string;
+  status: AttendanceStatus;
+  marked_by: string;
+  note?: string;
+}
+
+export interface MonthlyAttendanceSummary {
+  month: string;
+  presentDays: number;
+  lateDays: number;
+  absentDays: number;
+  totalMarked: number;
+  attendanceRate: number; // 0-100
+  suggestedScore: number | null; // 1-5 or null if no logs
 }
 
 export interface SessionUser {
