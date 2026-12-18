@@ -6,16 +6,12 @@ import {
   ShieldCheck,
   UserCheck,
   ArrowRight,
-  Database,
-  Sparkles,
 } from 'lucide-react';
 import { Employee, SessionUser } from '@/types/crystal';
 import { HARDCODED_MANAGER, employeeToSessionUser } from '@/lib/seed-data';
 
 interface LoginViewProps {
   employees: Employee[];
-  supabaseConnected: boolean;
-  aiProvider: 'gemini' | 'groq' | null;
   onLogin: (user: SessionUser) => void;
 }
 
@@ -23,8 +19,6 @@ const FEATURED_EMPLOYEE_IDS = ['emp-01', 'emp-07', 'emp-02', 'emp-03'];
 
 export function LoginView({
   employees,
-  supabaseConnected,
-  aiProvider,
   onLogin,
 }: LoginViewProps) {
   const [selectedEmpId, setSelectedEmpId] = useState<string>(
@@ -51,43 +45,13 @@ export function LoginView({
               <Snowflake className="h-6 w-6" />
             </div>
             <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-lg font-bold tracking-tight text-slate-900">
-                  Crystal People
-                </h1>
-                <span className="rounded-full bg-sky-100 px-2 py-0.5 text-[11px] font-semibold text-sky-800">
-                  Lite
-                </span>
-              </div>
+              <h1 className="text-lg font-bold tracking-tight text-slate-900">
+                Crystal Group EMS
+              </h1>
               <p className="text-xs text-slate-500">
                 Crystal Group · Cold Chain Operations Check-Ins
               </p>
             </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
-                supabaseConnected
-                  ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                  : 'border-amber-200 bg-amber-50 text-amber-800'
-              }`}
-            >
-              <Database className="h-3.5 w-3.5" />
-              {supabaseConnected ? 'Supabase Live' : 'Local Preview Mode'}
-            </span>
-            <span
-              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium ${
-                aiProvider
-                  ? 'border-sky-200 bg-sky-50 text-sky-700'
-                  : 'border-slate-200 bg-white text-slate-600'
-              }`}
-            >
-              <Sparkles className="h-3.5 w-3.5" />
-              {aiProvider
-                ? `AI: ${aiProvider === 'gemini' ? 'Gemini' : 'Groq'}`
-                : 'AI Key Needed'}
-            </span>
           </div>
         </header>
 

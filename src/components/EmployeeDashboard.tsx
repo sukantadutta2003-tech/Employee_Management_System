@@ -113,25 +113,39 @@ export function EmployeeDashboard({
   };
 
   const currentMonth = getTodayIsoDate().slice(0, 7);
-  const currentMonthAttendance = useMemo(
-    () => summarizeMonthlyAttendance(attendanceLogs, user.id, currentMonth),
-    [attendanceLogs, user.id, currentMonth]
-  );
-  const novAttendance = useMemo(
-    () => summarizeMonthlyAttendance(attendanceLogs, user.id, '2026-11'),
-    [attendanceLogs, user.id]
-  );
-  const octAttendance = useMemo(
-    () => summarizeMonthlyAttendance(attendanceLogs, user.id, '2026-10'),
-    [attendanceLogs, user.id]
+  const [selectedAttendanceMonth, setSelectedAttendanceMonth] =
+    useState<string>(currentMonth);
+
+  const attendanceMonths = useMemo(() => {
+    const months = [currentMonth, '2026-11', '2026-10'];
+    return Array.from(new Set(months));
+  }, [currentMonth]);
+
+  const monthAttendanceSummaries = useMemo(
+    () =>
+      attendanceMonths.map((month) => ({
+        month,
+        summary: summarizeMonthlyAttendance(attendanceLogs, user.id, month),
+      })),
+    [attendanceMonths, attendanceLogs, user.id]
   );
 
-  const recentLogs = useMemo(
+  const activeAttendanceSummary = useMemo(
     () =>
-      [...attendanceLogs]
-        .sort((a, b) => b.attendance_date.localeCompare(a.attendance_date))
-        .slice(0, 10),
-    [attendanceLogs]
+      summarizeMonthlyAttendance(
+        attendanceLogs,
+        user.id,
+        selectedAttendanceMonth
+      ),
+    [attendanceLogs, user.id, selectedAttendanceMonth]
+  );
+
+  const selectedMonthLogs = useMemo(
+    () =>
+      attendanceLogs
+        .filter((l) => l.attendance_date.startsWith(`${selectedAttendanceMonth}-`))
+        .sort((a, b) => b.attendance_date.localeCompare(a.attendance_date)),
+    [attendanceLogs, selectedAttendanceMonth]
   );
 
   // SVG trendline coordinates
@@ -399,54 +413,67 @@ export function EmployeeDashboard({
         )}
       </div>
 
-      {/* Clean Monthly Feedback Timeline */}
+      {/* Daily Attendance Record */}
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <div>
             <h3 className="flex items-center gap-2 text-base font-bold text-slate-900">
               <CalendarCheck2 className="h-4 w-4 text-sky-600" />
-              Daily Attendance Record · {formatMonthLabel(currentMonth)}
+              Daily Attendance Record · {formatMonthLabel(selectedAttendanceMonth)}
             </h3>
             <p className="text-xs text-slate-500">
               Verified and marked daily by your manager (read-only).
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 font-mono text-xs">
-            <span className="rounded-full bg-sky-50 px-2.5 py-1 font-semibold text-sky-800 ring-1 ring-sky-200">
-              {formatMonthLabel(currentMonth)}: {currentMonthAttendance.attendedDays}/{currentMonthAttendance.workingDaysInMonth}
-            </span>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-700">
-              Nov: {novAttendance.attendedDays}/{novAttendance.workingDaysInMonth}
-            </span>
-            <span className="rounded-full bg-slate-100 px-2.5 py-1 font-semibold text-slate-700">
-              Oct: {octAttendance.attendedDays}/{octAttendance.workingDaysInMonth}
-            </span>
-            {currentMonthAttendance.totalMarked > 0 && (
+            {monthAttendanceSummaries.map(({ month, summary }) => {
+              const active = month === selectedAttendanceMonth;
+              const shortLabel =
+                month === currentMonth
+                  ? formatMonthLabel(month)
+                  : formatMonthLabel(month).split(' ')[0];
+              return (
+                <button
+                  key={month}
+                  type="button"
+                  onClick={() => setSelectedAttendanceMonth(month)}
+                  className={`rounded-full px-3 py-1 font-semibold transition cursor-pointer ${
+                    active
+                      ? 'bg-sky-600 text-white shadow-2xs ring-2 ring-sky-600/20'
+                      : 'bg-slate-100 text-slate-700 hover:bg-sky-50 hover:text-sky-800'
+                  }`}
+                >
+                  {shortLabel}: {summary.attendedDays}/{summary.workingDaysInMonth}
+                </button>
+              );
+            })}
+            {activeAttendanceSummary.totalMarked > 0 && (
               <>
                 <span className="rounded-full bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                  {currentMonthAttendance.presentDays}P
+                  {activeAttendanceSummary.presentDays}P
                 </span>
                 <span className="rounded-full bg-amber-50 px-2.5 py-1 font-semibold text-amber-800 ring-1 ring-amber-200">
-                  {currentMonthAttendance.lateDays}L
+                  {activeAttendanceSummary.lateDays}L
                 </span>
                 <span className="rounded-full bg-rose-50 px-2.5 py-1 font-semibold text-rose-700 ring-1 ring-rose-200">
-                  {currentMonthAttendance.absentDays}A
+                  {activeAttendanceSummary.absentDays}A
                 </span>
               </>
             )}
           </div>
         </div>
 
-        {recentLogs.length === 0 ? (
+        {selectedMonthLogs.length === 0 ? (
           <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 py-5 text-center text-xs text-slate-500">
-            No daily attendance marks logged yet for {user.name}.
+            No daily attendance marks logged yet for {user.name} in {formatMonthLabel(selectedAttendanceMonth)}.
           </p>
         ) : (
           <div className="flex flex-wrap gap-2">
-            {recentLogs.map((log) => (
+            {selectedMonthLogs.map((log) => (
               <div
                 key={log.id}
-                className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs ${
+                title={`${log.attendance_date} — ${log.status}`}
+                className={`inline-flex items-center rounded-xl border px-3 py-1.5 font-mono text-xs font-semibold ${
                   log.status === 'present'
                     ? 'border-emerald-200 bg-emerald-50/70 text-emerald-800'
                     : log.status === 'late'
@@ -454,10 +481,7 @@ export function EmployeeDashboard({
                     : 'border-rose-200 bg-rose-50/70 text-rose-800'
                 }`}
               >
-                <span className="font-mono font-semibold">
-                  {log.attendance_date}
-                </span>
-                <span className="capitalize">{log.status}</span>
+                {log.attendance_date}
               </div>
             ))}
           </div>

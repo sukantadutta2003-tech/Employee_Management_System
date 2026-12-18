@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Crystal People (Lite) — Monthly Performance Check-Ins',
+  title: 'Crystal Group EMS — Performance & Attendance',
   description:
-    'Crystal Group internal monthly performance check-in tool powered by Next.js, Supabase, and AI coaching.',
+    'Crystal Group EMS monthly performance check-ins and daily attendance tracking powered by Next.js, Supabase, and AI coaching.',
 };
 
 export default function RootLayout({

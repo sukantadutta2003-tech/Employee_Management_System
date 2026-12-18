@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   Snowflake,
-  Database,
-  Sparkles,
   LogOut,
   AlertCircle,
 } from 'lucide-react';
@@ -43,7 +41,6 @@ export default function HomePage() {
   const [dataWarning, setDataWarning] = useState<string | null>(null);
 
   const [supabaseConnected, setSupabaseConnected] = useState(false);
-  const [aiProvider, setAiProvider] = useState<'gemini' | 'groq' | null>(null);
 
   // Restore session & inspect server config
   useEffect(() => {
@@ -60,9 +57,8 @@ export default function HomePage() {
 
     fetch('/api/health')
       .then((r) => r.json())
-      .then((data: { supabaseConfigured: boolean; aiProvider: 'gemini' | 'groq' | null }) => {
+      .then((data: { supabaseConfigured: boolean }) => {
         setSupabaseConnected(Boolean(data.supabaseConfigured));
-        setAiProvider(data.aiProvider ?? null);
       })
       .catch(() => {
         // ignore health check network error
@@ -169,8 +165,6 @@ export default function HomePage() {
       {!user ? (
         <LoginView
           employees={employees}
-          supabaseConnected={supabaseConnected}
-          aiProvider={aiProvider}
           onLogin={handleLogin}
         />
       ) : (
@@ -183,14 +177,9 @@ export default function HomePage() {
                   <Snowflake className="h-5 w-5" />
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-bold text-slate-900">
-                      Crystal People
-                    </span>
-                    <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-semibold capitalize text-slate-700">
-                      {user.role} View
-                    </span>
-                  </div>
+                  <span className="text-sm font-bold text-slate-900">
+                    Crystal Group EMS
+                  </span>
                   <p className="text-[11px] text-slate-500">
                     Signed in as <strong className="text-slate-700">{user.name}</strong>
                   </p>
@@ -198,30 +187,6 @@ export default function HomePage() {
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-                    supabaseConnected
-                      ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                      : 'border-amber-200 bg-amber-50 text-amber-800'
-                  }`}
-                >
-                  <Database className="h-3 w-3" />
-                  {supabaseConnected ? 'Supabase Live' : 'Local Preview'}
-                </span>
-
-                <span
-                  className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-medium ${
-                    aiProvider
-                      ? 'border-sky-200 bg-sky-50 text-sky-700'
-                      : 'border-slate-200 bg-slate-50 text-slate-600'
-                  }`}
-                >
-                  <Sparkles className="h-3 w-3" />
-                  {aiProvider
-                    ? `AI: ${aiProvider === 'gemini' ? 'Gemini' : 'Groq'}`
-                    : 'AI Key Needed'}
-                </span>
-
                 <button
                   type="button"
                   onClick={handleLogout}

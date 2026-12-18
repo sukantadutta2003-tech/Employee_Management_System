@@ -258,19 +258,19 @@ export function ManagerDashboard({
 
   // Draft stats (including unsaved selections so KPIs update live as manager marks)
   const dateStats = useMemo(() => {
-    let present = 0;
+    let onTime = 0;
     let late = 0;
     let absent = 0;
     const keys = Object.keys(draftStatuses);
     for (const empId of keys) {
       const st = draftStatuses[empId];
-      if (st === 'present') present += 1;
+      if (st === 'present') onTime += 1;
       else if (st === 'late') late += 1;
       else if (st === 'absent') absent += 1;
     }
     return {
       marked: keys.length,
-      present,
+      present: onTime + late,
       late,
       absent,
     };
@@ -618,10 +618,6 @@ export function ManagerDashboard({
             </span>
           </button>
         </div>
-
-        <p className="text-xs text-slate-500">
-          Only managers can mark daily attendance and submit monthly reviews.
-        </p>
       </div>
 
       {activeTab === 'attendance' ? (
@@ -633,9 +629,6 @@ export function ManagerDashboard({
                 <h2 className="text-lg font-bold text-slate-900">
                   Daily Team Attendance Roll Call
                 </h2>
-                <p className="text-xs text-slate-500">
-                  Mark every employee Present, Late, or Absent, then click Submit Attendance. Any submitted entry can be edited anytime if marked incorrectly.
-                </p>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
