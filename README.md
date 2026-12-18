@@ -2,6 +2,8 @@
 
 Internal monthly performance check-in and daily attendance tool built for **Crystal Group (Cold Chain Solutions)** using **Next.js (App Router)**, **React 19**, **Tailwind CSS**, **Supabase (PostgreSQL)**, and **Google Gemini / Groq AI**.
 
+**Live Link:** [https://employee-management-system-gules-sigma.vercel.app/](https://employee-management-system-gules-sigma.vercel.app/)
+
 ---
 
 ## Features Built
