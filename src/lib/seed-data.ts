@@ -1,4 +1,5 @@
-import { Employee, Review, SessionUser } from '@/types/crystal';
+import { AttendanceLog, AttendanceStatus, Employee, Review, SessionUser } from '@/types/crystal';
+import { getWorkingDatesInMonth } from '@/lib/attendance';
 
 export const HARDCODED_MANAGER: SessionUser = {
   id: 'mgr-01',
@@ -115,4 +116,70 @@ export const SEED_REVIEWS: Review[] = [
   makeReview('seed-nov-18', 'emp-18', 'Divya Bansal', '2026-11', 4, 5, 5, 'Resolved carrier detention disputes constructively and kept fleet availability at 99%.', '2026-11-29T14:30:00Z'),
   makeReview('seed-nov-19', 'emp-19', 'Nikhil Kapoor', '2026-11', 4, 4, 4, 'Punctuality improved in November and preventive work orders closed ahead of due dates.', '2026-11-29T14:45:00Z'),
   makeReview('seed-nov-20', 'emp-20', 'Tanvi Deshpande', '2026-11', 5, 5, 5, 'Published next-month shift rosters a week early and accommodated cross-training requests smoothly.', '2026-11-29T15:00:00Z'),
+];
+
+// Deterministic Oct 2026 (27 working days) and Nov 2026 (25 working days) attendance patterns
+// aligned with each employee's Oct & Nov review attendance scores. Dec 2026 is left open for manager marking.
+const OCT_ATTENDANCE_OVERRIDES: Record<string, { late?: number[]; absent?: number[] }> = {
+  'emp-03': { late: [3, 14], absent: [20] },
+  'emp-04': { absent: [8], late: [19] },
+  'emp-05': { absent: [12] },
+  'emp-07': { late: [2, 11], absent: [6, 17, 23] },
+  'emp-09': { absent: [15], late: [22] },
+  'emp-11': { absent: [9], late: [18] },
+  'emp-12': { absent: [5], late: [21] },
+  'emp-13': { absent: [10], late: [24] },
+  'emp-14': { absent: [13] },
+  'emp-15': { absent: [7], late: [16] },
+  'emp-17': { absent: [4], late: [25] },
+  'emp-18': { absent: [11], late: [19] },
+  'emp-19': { late: [5, 13], absent: [22] },
+};
+
+const NOV_ATTENDANCE_OVERRIDES: Record<string, { late?: number[]; absent?: number[] }> = {
+  'emp-02': { absent: [14] },
+  'emp-03': { late: [6], absent: [18] },
+  'emp-05': { absent: [9], late: [20] },
+  'emp-07': { absent: [4, 12, 19], late: [7, 22] },
+  'emp-09': { absent: [11], late: [16] },
+  'emp-11': { late: [5, 15], absent: [21] },
+  'emp-15': { absent: [8], late: [17] },
+  'emp-17': { absent: [6], late: [14] },
+  'emp-19': { absent: [10], late: [23] },
+};
+
+function buildMonthAttendanceSeed(
+  month: string,
+  overrides: Record<string, { late?: number[]; absent?: number[] }>
+): AttendanceLog[] {
+  const dates = getWorkingDatesInMonth(month);
+  const logs: AttendanceLog[] = [];
+
+  for (const emp of SEED_EMPLOYEES) {
+    const pattern = overrides[emp.id] ?? {};
+    dates.forEach((date, idx) => {
+      let status: AttendanceStatus = 'present';
+      if (pattern.absent?.includes(idx)) status = 'absent';
+      else if (pattern.late?.includes(idx)) status = 'late';
+
+      const ts = `${date}T13:30:00Z`;
+      logs.push({
+        id: `seed-att-${emp.id}-${date}`,
+        employee_id: emp.id,
+        employee_name: emp.name,
+        attendance_date: date,
+        status,
+        marked_by: HARDCODED_MANAGER.name,
+        note: null,
+        created_at: ts,
+        updated_at: ts,
+      });
+    });
+  }
+  return logs;
+}
+
+export const SEED_ATTENDANCE_LOGS: AttendanceLog[] = [
+  ...buildMonthAttendanceSeed('2026-10', OCT_ATTENDANCE_OVERRIDES),
+  ...buildMonthAttendanceSeed('2026-11', NOV_ATTENDANCE_OVERRIDES),
 ];

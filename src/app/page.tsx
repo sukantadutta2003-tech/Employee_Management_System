@@ -8,11 +8,21 @@ import {
   LogOut,
   AlertCircle,
 } from 'lucide-react';
-import { Employee, Review, ReviewInput, SessionUser } from '@/types/crystal';
+import {
+  AttendanceInput,
+  AttendanceLog,
+  Employee,
+  Review,
+  ReviewInput,
+  SessionUser,
+} from '@/types/crystal';
 import { SEED_EMPLOYEES } from '@/lib/seed-data';
 import {
+  bulkMarkAttendance,
+  fetchAttendanceLogs,
   fetchEmployees,
   fetchReviews,
+  upsertAttendanceLog,
   upsertReview,
 } from '@/lib/supabase';
 import { LoginView } from '@/components/LoginView';
@@ -27,6 +37,8 @@ export default function HomePage() {
 
   const [employees, setEmployees] = useState<Employee[]>(SEED_EMPLOYEES);
   const [reviews, setReviews] = useState<Review[]>([]);
+  const [attendanceLogs, setAttendanceLogs] = useState<AttendanceLog[]>([]);
+  const [attendanceTableMissing, setAttendanceTableMissing] = useState(false);
   const [loadingData, setLoadingData] = useState(true);
   const [dataWarning, setDataWarning] = useState<string | null>(null);
 
@@ -60,13 +72,16 @@ export default function HomePage() {
   const loadAppData = useCallback(async (activeUser: SessionUser | null) => {
     setLoadingData(true);
     try {
-      const empRes = await fetchEmployees();
+      const empId = activeUser?.role === 'employee' ? activeUser.id : undefined;
+      const [empRes, revRes, attRes] = await Promise.all([
+        fetchEmployees(),
+        fetchReviews(empId),
+        fetchAttendanceLogs(empId),
+      ]);
       setEmployees(empRes.employees);
-
-      const revRes = await fetchReviews(
-        activeUser?.role === 'employee' ? activeUser.id : undefined
-      );
       setReviews(revRes.reviews);
+      setAttendanceLogs(attRes.logs);
+      setAttendanceTableMissing(Boolean(attRes.tableMissing));
       setSupabaseConnected(revRes.source === 'supabase');
       setDataWarning(empRes.warning ?? revRes.warning ?? null);
     } finally {
@@ -110,6 +125,38 @@ export default function HomePage() {
         return prev.map((r, i) => (i === idx ? review : r));
       }
       return [review, ...prev];
+    });
+  };
+
+  const handleMarkAttendance = async (input: AttendanceInput) => {
+    const { log, tableMissing } = await upsertAttendanceLog(input);
+    setAttendanceTableMissing(Boolean(tableMissing));
+    setAttendanceLogs((prev) => {
+      const idx = prev.findIndex(
+        (l) =>
+          l.employee_id === log.employee_id &&
+          l.attendance_date === log.attendance_date
+      );
+      if (idx >= 0) {
+        return prev.map((l, i) => (i === idx ? log : l));
+      }
+      return [log, ...prev];
+    });
+  };
+
+  const handleBulkMarkAttendance = async (inputs: AttendanceInput[]) => {
+    const { logs, tableMissing } = await bulkMarkAttendance(inputs);
+    setAttendanceTableMissing(Boolean(tableMissing));
+    setAttendanceLogs((prev) => {
+      const map = new Map(
+        prev.map((l) => [`${l.employee_id}__${l.attendance_date}`, l])
+      );
+      for (const log of logs) {
+        map.set(`${log.employee_id}__${log.attendance_date}`, log);
+      }
+      return Array.from(map.values()).sort((a, b) =>
+        b.attendance_date.localeCompare(a.attendance_date)
+      );
     });
   };
 
@@ -203,18 +250,28 @@ export default function HomePage() {
               </div>
             )}
 
+            {attendanceTableMissing && (
+              <div className="mb-5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900">
+                <strong>Daily Attendance using browser storage:</strong> Run the updated <code className="font-mono">supabase/schema.sql</code> in Supabase SQL Editor to persist <code className="font-mono">attendance_logs</code> in Postgres.
+              </div>
+            )}
+
             {user.role === 'manager' ? (
               <ManagerDashboard
                 manager={user}
                 employees={employees}
                 reviews={reviews}
+                attendanceLogs={attendanceLogs}
                 loading={loadingData}
                 onSaveReview={handleSaveReview}
+                onMarkAttendance={handleMarkAttendance}
+                onBulkMarkAttendance={handleBulkMarkAttendance}
               />
             ) : (
               <EmployeeDashboard
                 user={user}
                 reviews={reviews}
+                attendanceLogs={attendanceLogs}
                 loading={loadingData}
               />
             )}

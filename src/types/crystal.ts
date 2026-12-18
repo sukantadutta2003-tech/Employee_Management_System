@@ -64,6 +64,8 @@ export interface MonthlyAttendanceSummary {
   presentDays: number;
   lateDays: number;
   absentDays: number;
+  attendedDays: number;
+  workingDaysInMonth: number;
   totalMarked: number;
   attendanceRate: number; // 0-100
   suggestedScore: number | null; // 1-5 or null if no logs

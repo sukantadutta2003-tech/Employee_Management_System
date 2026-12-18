@@ -188,3 +188,74 @@ values
   ('emp-19', 'Nikhil Kapoor', 'Vikram Mehta', '2026-11', 4, 4, 4, 'Punctuality improved in November and preventive work orders closed ahead of due dates.', '2026-11-29T14:45:00Z'),
   ('emp-20', 'Tanvi Deshpande', 'Vikram Mehta', '2026-11', 5, 5, 5, 'Published next-month shift rosters a week early and accommodated cross-training requests smoothly.', '2026-11-29T15:00:00Z')
 on conflict (employee_id, review_month) do nothing;
+
+-- 5. Seed Oct 2026 (27 working days Mon-Sat) & Nov 2026 (25 working days Mon-Sat) daily attendance
+-- (Dec 2026 is left open for the manager to mark daily attendance directly in the app)
+with working_days as (
+  select d::date as att_date,
+         to_char(d::date, 'YYYY-MM') as ym,
+         row_number() over (partition by to_char(d::date, 'YYYY-MM') order by d::date) - 1 as day_idx
+  from generate_series('2026-10-01'::date, '2026-11-30'::date, '1 day'::interval) as d
+  where extract(dow from d) <> 0
+)
+insert into public.attendance_logs (employee_id, employee_name, attendance_date, status, marked_by)
+select
+  e.id,
+  e.name,
+  w.att_date,
+  case
+    when w.ym = '2026-10' and (
+      (e.id = 'emp-03' and w.day_idx = 20) or
+      (e.id = 'emp-04' and w.day_idx = 8) or
+      (e.id = 'emp-05' and w.day_idx = 12) or
+      (e.id = 'emp-07' and w.day_idx in (6, 17, 23)) or
+      (e.id = 'emp-09' and w.day_idx = 15) or
+      (e.id = 'emp-11' and w.day_idx = 9) or
+      (e.id = 'emp-12' and w.day_idx = 5) or
+      (e.id = 'emp-13' and w.day_idx = 10) or
+      (e.id = 'emp-14' and w.day_idx = 13) or
+      (e.id = 'emp-15' and w.day_idx = 7) or
+      (e.id = 'emp-17' and w.day_idx = 4) or
+      (e.id = 'emp-18' and w.day_idx = 11) or
+      (e.id = 'emp-19' and w.day_idx = 22)
+    ) then 'absent'
+    when w.ym = '2026-10' and (
+      (e.id = 'emp-03' and w.day_idx in (3, 14)) or
+      (e.id = 'emp-04' and w.day_idx = 19) or
+      (e.id = 'emp-07' and w.day_idx in (2, 11)) or
+      (e.id = 'emp-09' and w.day_idx = 22) or
+      (e.id = 'emp-11' and w.day_idx = 18) or
+      (e.id = 'emp-12' and w.day_idx = 21) or
+      (e.id = 'emp-13' and w.day_idx = 24) or
+      (e.id = 'emp-15' and w.day_idx = 16) or
+      (e.id = 'emp-17' and w.day_idx = 25) or
+      (e.id = 'emp-18' and w.day_idx = 19) or
+      (e.id = 'emp-19' and w.day_idx in (5, 13))
+    ) then 'late'
+    when w.ym = '2026-11' and (
+      (e.id = 'emp-02' and w.day_idx = 14) or
+      (e.id = 'emp-03' and w.day_idx = 18) or
+      (e.id = 'emp-05' and w.day_idx = 9) or
+      (e.id = 'emp-07' and w.day_idx in (4, 12, 19)) or
+      (e.id = 'emp-09' and w.day_idx = 11) or
+      (e.id = 'emp-11' and w.day_idx = 21) or
+      (e.id = 'emp-15' and w.day_idx = 8) or
+      (e.id = 'emp-17' and w.day_idx = 6) or
+      (e.id = 'emp-19' and w.day_idx = 10)
+    ) then 'absent'
+    when w.ym = '2026-11' and (
+      (e.id = 'emp-03' and w.day_idx = 6) or
+      (e.id = 'emp-05' and w.day_idx = 20) or
+      (e.id = 'emp-07' and w.day_idx in (7, 22)) or
+      (e.id = 'emp-09' and w.day_idx = 16) or
+      (e.id = 'emp-11' and w.day_idx in (5, 15)) or
+      (e.id = 'emp-15' and w.day_idx = 17) or
+      (e.id = 'emp-17' and w.day_idx = 14) or
+      (e.id = 'emp-19' and w.day_idx = 23)
+    ) then 'late'
+    else 'present'
+  end,
+  'Vikram Mehta'
+from public.employees e
+cross join working_days w
+on conflict (employee_id, attendance_date) do nothing;

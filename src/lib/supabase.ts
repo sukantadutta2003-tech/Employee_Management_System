@@ -6,10 +6,10 @@ import {
   Review,
   ReviewInput,
 } from '@/types/crystal';
-import { SEED_EMPLOYEES, SEED_REVIEWS } from '@/lib/seed-data';
+import { SEED_ATTENDANCE_LOGS, SEED_EMPLOYEES, SEED_REVIEWS } from '@/lib/seed-data';
 
 const LOCAL_REVIEWS_KEY = 'crystal_people_local_reviews_v3';
-const LOCAL_ATTENDANCE_KEY = 'crystal_people_local_attendance_v1';
+const LOCAL_ATTENDANCE_KEY = 'crystal_people_local_attendance_v2';
 
 let cachedClient: SupabaseClient | null = null;
 
@@ -233,14 +233,20 @@ export async function upsertReview(input: ReviewInput): Promise<{
 }
 
 function readLocalAttendanceLogs(): AttendanceLog[] {
-  if (typeof window === 'undefined') return [];
+  if (typeof window === 'undefined') return [...SEED_ATTENDANCE_LOGS];
   try {
     const raw = window.localStorage.getItem(LOCAL_ATTENDANCE_KEY);
-    if (!raw) return [];
+    if (!raw) {
+      window.localStorage.setItem(
+        LOCAL_ATTENDANCE_KEY,
+        JSON.stringify(SEED_ATTENDANCE_LOGS)
+      );
+      return [...SEED_ATTENDANCE_LOGS];
+    }
     const parsed = JSON.parse(raw) as AttendanceLog[];
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed) ? parsed : [...SEED_ATTENDANCE_LOGS];
   } catch {
-    return [];
+    return [...SEED_ATTENDANCE_LOGS];
   }
 }
 
@@ -272,33 +278,45 @@ export async function fetchAttendanceLogs(employeeId?: string): Promise<{
     };
   }
 
-  let query = supabase
-    .from('attendance_logs')
-    .select('*')
-    .order('attendance_date', { ascending: false });
+  const allRows: AttendanceLog[] = [];
+  const pageSize = 1000;
+  let offset = 0;
 
-  if (employeeId) {
-    query = query.eq('employee_id', employeeId);
-  }
+  while (true) {
+    let query = supabase
+      .from('attendance_logs')
+      .select('*')
+      .order('attendance_date', { ascending: false })
+      .range(offset, offset + pageSize - 1);
 
-  const { data, error } = await query;
+    if (employeeId) {
+      query = query.eq('employee_id', employeeId);
+    }
 
-  if (error) {
-    const local = readLocalAttendanceLogs();
-    const filtered = employeeId
-      ? local.filter((l) => l.employee_id === employeeId)
-      : local;
-    return {
-      logs: filtered.sort((a, b) =>
-        b.attendance_date.localeCompare(a.attendance_date)
-      ),
-      source: 'local',
-      tableMissing: true,
-    };
+    const { data, error } = await query;
+
+    if (error) {
+      const local = readLocalAttendanceLogs();
+      const filtered = employeeId
+        ? local.filter((l) => l.employee_id === employeeId)
+        : local;
+      return {
+        logs: filtered.sort((a, b) =>
+          b.attendance_date.localeCompare(a.attendance_date)
+        ),
+        source: 'local',
+        tableMissing: true,
+      };
+    }
+
+    const batch = (data ?? []) as AttendanceLog[];
+    allRows.push(...batch);
+    if (batch.length < pageSize) break;
+    offset += pageSize;
   }
 
   return {
-    logs: (data ?? []) as AttendanceLog[],
+    logs: allRows,
     source: 'supabase',
   };
 }
